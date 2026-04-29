@@ -1,0 +1,264 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <stdint.h>
+#include <time.h>
+#include <string.h>
+#ifdef _WIN32
+#include <windows.h>
+#include <malloc.h>
+#endif
+
+#define CACHE_LINE 64
+#define TRIALS 5
+#define NUM_SIZES 6
+
+static volatile uint64_t sink = 0;
+
+static const size_t SIZES[NUM_SIZES] = {
+    1ULL << 10,         // 1 KB
+    100ULL << 10,       // 100 KB
+    1ULL << 20,         // 1 MB
+    10ULL << 20,        // 10 MB
+    100ULL << 20,       // 100 MB
+    1ULL << 30          // 1 GB
+};
+
+static double now_seconds(void) {
+#ifdef _WIN32
+    static LARGE_INTEGER freq;
+    static int initialized = 0;
+    LARGE_INTEGER counter;
+    if (!initialized) {
+        QueryPerformanceFrequency(&freq);
+        initialized = 1;
+    }
+    QueryPerformanceCounter(&counter);
+    return (double)counter.QuadPart / (double)freq.QuadPart;
+#else
+    struct timespec ts;
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    return (double)ts.tv_sec + (double)ts.tv_nsec * 1e-9;
+#endif
+}
+
+static void *aligned_alloc_portable(size_t alignment, size_t size) {
+#ifdef _WIN32
+    return _aligned_malloc(size, alignment);
+#else
+    void *ptr = NULL;
+    if (posix_memalign(&ptr, alignment, size) != 0) {
+        return NULL;
+    }
+    return ptr;
+#endif
+}
+
+static void aligned_free_portable(void *ptr) {
+#ifdef _WIN32
+    _aligned_free(ptr);
+#else
+    free(ptr);
+#endif
+}
+
+static void fisher_yates_shuffle(size_t *a, size_t n, unsigned int seed) {
+    srand(seed);
+    if (n <= 1) return;
+    for (size_t i = n - 1; i > 0; --i) {
+        size_t j = (size_t)(rand() % (int)(i + 1));
+        size_t tmp = a[i];
+        a[i] = a[j];
+        a[j] = tmp;
+    }
+}
+
+static double run_sequential(uint8_t *data, size_t bytes, int repeats) {
+    size_t accesses = bytes / CACHE_LINE;
+    double start = now_seconds();
+    for (int r = 0; r < repeats; ++r) {
+        uint64_t sum = 0;
+        for (size_t i = 0; i < accesses; ++i) {
+            sum += data[i * CACHE_LINE];
+        }
+        sink += sum;
+    }
+    return now_seconds() - start;
+}
+
+static double run_random(uint8_t *data, size_t *order, size_t bytes, int repeats) {
+    size_t accesses = bytes / CACHE_LINE;
+    double start = now_seconds();
+    for (int r = 0; r < repeats; ++r) {
+        uint64_t sum = 0;
+        for (size_t i = 0; i < accesses; ++i) {
+            sum += data[order[i] * CACHE_LINE];
+        }
+        sink += sum;
+    }
+    return now_seconds() - start;
+}
+
+static const char *size_label(size_t bytes) {
+    if (bytes == (1ULL << 10)) return "1 KB";
+    if (bytes == (100ULL << 10)) return "100 KB";
+    if (bytes == (1ULL << 20)) return "1 MB";
+    if (bytes == (10ULL << 20)) return "10 MB";
+    if (bytes == (100ULL << 20)) return "100 MB";
+    if (bytes == (1ULL << 30)) return "1 GB";
+    return "Custom Size";
+}
+
+static const char *working_set_note(size_t bytes) {
+    if (bytes <= (1ULL << 10)) return "Very small working set; likely fits easily in L1 cache.";
+    if (bytes <= (100ULL << 10)) return "Small-to-medium working set; may move beyond L1 and into L2 cache behavior.";
+    if (bytes <= (1ULL << 20)) return "Larger working set; may approach or exceed private cache and show LLC effects.";
+    if (bytes <= (10ULL << 20)) return "Likely testing last-level cache limits or the transition to RAM.";
+    if (bytes <= (100ULL << 20)) return "Large working set; should rely heavily on main memory (RAM).";
+    return "Very large working set; likely dominated by RAM access and system memory behavior.";
+}
+
+static const char *pattern_note(const char *pattern) {
+    if (strcmp(pattern, "Sequential") == 0) {
+        return "Reads memory in order. This is cache-friendly and benefits from spatial locality and prefetching.";
+    }
+    return "Reads memory in shuffled order. This is less cache-friendly and reduces locality and prefetch effectiveness.";
+}
+
+static void summarize_pattern(const char *pattern, size_t bytes, int repeats,
+                              const double times[TRIALS]) {
+    double total = 0.0;
+    double fastest = times[0];
+    double slowest = times[0];
+    for (int i = 0; i < TRIALS; ++i) {
+        total += times[i];
+        if (times[i] < fastest) fastest = times[i];
+        if (times[i] > slowest) slowest = times[i];
+    }
+
+    double average = total / TRIALS;
+    size_t accesses_per_repeat = bytes / CACHE_LINE;
+    double ns_per_access = (average * 1e9) / ((double)accesses_per_repeat * repeats);
+    double mib_per_sec = ((double)bytes * repeats) / (1024.0 * 1024.0) / average;
+
+    printf("  Access pattern : %s\n", pattern);
+    printf("  Description    : %s\n", pattern_note(pattern));
+    for (int i = 0; i < TRIALS; ++i) {
+        printf("    Trial %d time  : %.6f seconds\n", i + 1, times[i]);
+    }
+    printf("  Average time   : %.6f seconds\n", average);
+    printf("  Fastest trial  : %.6f seconds\n", fastest);
+    printf("  Slowest trial  : %.6f seconds\n", slowest);
+    printf("  Repeats        : %d\n", repeats);
+    printf("  Accesses/repeat: %zu cache-line touches\n", accesses_per_repeat);
+    printf("  Avg ns/access  : %.3f ns\n", ns_per_access);
+    printf("  Throughput     : %.3f MiB/s\n", mib_per_sec);
+    printf("\n");
+}
+
+int main(void) {
+    printf("Program started\n");
+    fflush(stdout);
+    printf("============================================================\n");
+    printf(" Memory Hierarchy Benchmark - Readable Output\n");
+    printf("============================================================\n");
+    printf("Data structure  : One dynamically allocated contiguous byte array\n");
+    printf("Cache line size : %d bytes\n", CACHE_LINE);
+    printf("Trials/pattern  : %d\n", TRIALS);
+    printf("Patterns tested : Sequential and Random\n");
+    printf("Purpose         : Show how runtime changes as array size grows and\n");
+    printf("                  as access loses cache locality.\n\n");
+    fflush(stdout);
+
+    for (int s = 0; s < NUM_SIZES; ++s) {
+        size_t bytes = SIZES[s];
+        size_t accesses = bytes / CACHE_LINE;
+        int repeats = 1;
+
+        if (bytes <= (1ULL << 20)) repeats = 400;
+        else if (bytes <= (10ULL << 20)) repeats = 80;
+        else if (bytes <= (100ULL << 20)) repeats = 12;
+        else repeats = 3;
+
+        uint8_t *data = (uint8_t *)aligned_alloc_portable(CACHE_LINE, bytes);
+        if (!data) {
+            printf("------------------------------------------------------------\n");
+            printf("Array size      : %s (%zu bytes)\n", size_label(bytes), bytes);
+            printf("Status          : Allocation failed. This size could not be tested.\n\n");
+            fflush(stdout);
+            continue;
+        }
+
+        for (size_t i = 0; i < bytes; ++i) {
+            data[i] = (uint8_t)(i & 0xFF);
+        }
+
+        size_t *order = (size_t *)malloc(accesses * sizeof(size_t));
+        if (!order) {
+            printf("------------------------------------------------------------\n");
+            printf("Array size      : %s (%zu bytes)\n", size_label(bytes), bytes);
+            printf("Status          : Random-order index allocation failed.\n\n");
+            aligned_free_portable(data);
+            fflush(stdout);
+            continue;
+        }
+
+        for (size_t i = 0; i < accesses; ++i) {
+            order[i] = i;
+        }
+        fisher_yates_shuffle(order, accesses, 12345u + (unsigned int)s);
+
+        double seq_times[TRIALS];
+        double rnd_times[TRIALS];
+
+        // Warm-up runs
+        (void)run_sequential(data, bytes, 1);
+        (void)run_random(data, order, bytes, 1);
+
+        for (int t = 0; t < TRIALS; ++t) {
+            seq_times[t] = run_sequential(data, bytes, repeats);
+            rnd_times[t] = run_random(data, order, bytes, repeats);
+        }
+
+        printf("------------------------------------------------------------\n");
+        printf("Array size      : %s (%zu bytes)\n", size_label(bytes), bytes);
+        printf("Working-set note: %s\n", working_set_note(bytes));
+        printf("Data layout     : Contiguous byte array in memory\n");
+        printf("Repeats chosen  : %d (used to make timings easier to compare)\n\n", repeats);
+
+        summarize_pattern("Sequential", bytes, repeats, seq_times);
+        summarize_pattern("Random", bytes, repeats, rnd_times);
+
+        double seq_avg = 0.0, rnd_avg = 0.0;
+        for (int i = 0; i < TRIALS; ++i) {
+            seq_avg += seq_times[i];
+            rnd_avg += rnd_times[i];
+        }
+        seq_avg /= TRIALS;
+        rnd_avg /= TRIALS;
+
+        printf("  Comparison\n");
+        printf("  ----------\n");
+        if (rnd_avg > seq_avg) {
+            printf("  Random access was slower by %.6f seconds on average.\n", rnd_avg - seq_avg);
+            printf("  This suggests reduced locality and more expensive memory lookups.\n\n");
+        } else if (seq_avg > rnd_avg) {
+            printf("  Sequential access was slower by %.6f seconds on average.\n", seq_avg - rnd_avg);
+            printf("  This is unusual for this test and may reflect system noise.\n\n");
+        } else {
+            printf("  Sequential and random access were effectively identical on average.\n\n");
+        }
+
+        aligned_free_portable(data);
+        free(order);
+        fflush(stdout);
+    }
+
+    printf("============================================================\n");
+    printf("Benchmark complete.\n");
+    printf("Interpretation tip: as size increases, look for larger average times\n");
+    printf("and a widening gap between sequential and random access.\n");
+    printf("============================================================\n");
+    fflush(stdout);
+
+    return 0;
+}

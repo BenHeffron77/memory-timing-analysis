@@ -1,0 +1,262 @@
+Program started
+============================================================
+ Memory Hierarchy Benchmark - Readable Output
+============================================================
+Data structure  : One dynamically allocated contiguous byte array
+Cache line size : 64 bytes
+Trials/pattern  : 5
+Patterns tested : Sequential and Random
+Purpose         : Show how runtime changes as array size grows and
+                  as access loses cache locality.
+
+------------------------------------------------------------
+Array size      : 1 KB (1024 bytes)
+Working-set note: Very small working set; likely fits easily in L1 cache.
+Data layout     : Contiguous byte array in memory
+Repeats chosen  : 400 (used to make timings easier to compare)
+
+  Access pattern : Sequential
+  Description    : Reads memory in order. This is cache-friendly and benefits from spatial locality and prefetching.
+    Trial 1 time  : 0.000006 seconds
+    Trial 2 time  : 0.000006 seconds
+    Trial 3 time  : 0.000006 seconds
+    Trial 4 time  : 0.000006 seconds
+    Trial 5 time  : 0.000006 seconds
+  Average time   : 0.000006 seconds
+  Fastest trial  : 0.000006 seconds
+  Slowest trial  : 0.000006 seconds
+  Repeats        : 400
+  Accesses/repeat: 16 cache-line touches
+  Avg ns/access  : 0.875 ns
+  Throughput     : 69754.468 MiB/s
+
+  Access pattern : Random
+  Description    : Reads memory in shuffled order. This is less cache-friendly and reduces locality and prefetch effectiveness.
+    Trial 1 time  : 0.000005 seconds
+    Trial 2 time  : 0.000005 seconds
+    Trial 3 time  : 0.000005 seconds
+    Trial 4 time  : 0.000005 seconds
+    Trial 5 time  : 0.000005 seconds
+  Average time   : 0.000005 seconds
+  Fastest trial  : 0.000005 seconds
+  Slowest trial  : 0.000005 seconds
+  Repeats        : 400
+  Accesses/repeat: 16 cache-line touches
+  Avg ns/access  : 0.775 ns
+  Throughput     : 78755.030 MiB/s
+
+  Comparison
+  ----------
+  Sequential access was slower by 0.000001 seconds on average.
+  This is unusual for this test and may reflect system noise.
+
+------------------------------------------------------------
+Array size      : 100 KB (102400 bytes)
+Working-set note: Small-to-medium working set; may move beyond L1 and into L2 cache behavior.
+Data layout     : Contiguous byte array in memory
+Repeats chosen  : 400 (used to make timings easier to compare)
+
+  Access pattern : Sequential
+  Description    : Reads memory in order. This is cache-friendly and benefits from spatial locality and prefetching.
+    Trial 1 time  : 0.000511 seconds
+    Trial 2 time  : 0.000538 seconds
+    Trial 3 time  : 0.000556 seconds
+    Trial 4 time  : 0.000553 seconds
+    Trial 5 time  : 0.000530 seconds
+  Average time   : 0.000538 seconds
+  Fastest trial  : 0.000511 seconds
+  Slowest trial  : 0.000556 seconds
+  Repeats        : 400
+  Accesses/repeat: 1600 cache-line touches
+  Avg ns/access  : 0.840 ns
+  Throughput     : 72652.792 MiB/s
+
+  Access pattern : Random
+  Description    : Reads memory in shuffled order. This is less cache-friendly and reduces locality and prefetch effectiveness.
+    Trial 1 time  : 0.000938 seconds
+    Trial 2 time  : 0.000878 seconds
+    Trial 3 time  : 0.000754 seconds
+    Trial 4 time  : 0.000718 seconds
+    Trial 5 time  : 0.001260 seconds
+  Average time   : 0.000909 seconds
+  Fastest trial  : 0.000718 seconds
+  Slowest trial  : 0.001260 seconds
+  Repeats        : 400
+  Accesses/repeat: 1600 cache-line touches
+  Avg ns/access  : 1.421 ns
+  Throughput     : 42951.312 MiB/s
+
+  Comparison
+  ----------
+  Random access was slower by 0.000372 seconds on average.
+  This suggests reduced locality and more expensive memory lookups.
+
+------------------------------------------------------------
+Array size      : 1 MB (1048576 bytes)
+Working-set note: Larger working set; may approach or exceed private cache and show LLC effects.
+Data layout     : Contiguous byte array in memory
+Repeats chosen  : 400 (used to make timings easier to compare)
+
+  Access pattern : Sequential
+  Description    : Reads memory in order. This is cache-friendly and benefits from spatial locality and prefetching.
+    Trial 1 time  : 0.006069 seconds
+    Trial 2 time  : 0.006247 seconds
+    Trial 3 time  : 0.005995 seconds
+    Trial 4 time  : 0.005843 seconds
+    Trial 5 time  : 0.007114 seconds
+  Average time   : 0.006254 seconds
+  Fastest trial  : 0.005843 seconds
+  Slowest trial  : 0.007114 seconds
+  Repeats        : 400
+  Accesses/repeat: 16384 cache-line touches
+  Avg ns/access  : 0.954 ns
+  Throughput     : 63962.748 MiB/s
+
+  Access pattern : Random
+  Description    : Reads memory in shuffled order. This is less cache-friendly and reduces locality and prefetch effectiveness.
+    Trial 1 time  : 0.012361 seconds
+    Trial 2 time  : 0.012022 seconds
+    Trial 3 time  : 0.011996 seconds
+    Trial 4 time  : 0.014473 seconds
+    Trial 5 time  : 0.014375 seconds
+  Average time   : 0.013045 seconds
+  Fastest trial  : 0.011996 seconds
+  Slowest trial  : 0.014473 seconds
+  Repeats        : 400
+  Accesses/repeat: 16384 cache-line touches
+  Avg ns/access  : 1.991 ns
+  Throughput     : 30662.337 MiB/s
+
+  Comparison
+  ----------
+  Random access was slower by 0.006792 seconds on average.
+  This suggests reduced locality and more expensive memory lookups.
+
+------------------------------------------------------------
+Array size      : 10 MB (10485760 bytes)
+Working-set note: Likely testing last-level cache limits or the transition to RAM.
+Data layout     : Contiguous byte array in memory
+Repeats chosen  : 80 (used to make timings easier to compare)
+
+  Access pattern : Sequential
+  Description    : Reads memory in order. This is cache-friendly and benefits from spatial locality and prefetching.
+    Trial 1 time  : 0.044753 seconds
+    Trial 2 time  : 0.046877 seconds
+    Trial 3 time  : 0.045388 seconds
+    Trial 4 time  : 0.044182 seconds
+    Trial 5 time  : 0.048086 seconds
+  Average time   : 0.045857 seconds
+  Fastest trial  : 0.044182 seconds
+  Slowest trial  : 0.048086 seconds
+  Repeats        : 80
+  Accesses/repeat: 163840 cache-line touches
+  Avg ns/access  : 3.499 ns
+  Throughput     : 17445.514 MiB/s
+
+  Access pattern : Random
+  Description    : Reads memory in shuffled order. This is less cache-friendly and reduces locality and prefetch effectiveness.
+    Trial 1 time  : 0.079286 seconds
+    Trial 2 time  : 0.092206 seconds
+    Trial 3 time  : 0.085392 seconds
+    Trial 4 time  : 0.087132 seconds
+    Trial 5 time  : 0.078736 seconds
+  Average time   : 0.084550 seconds
+  Fastest trial  : 0.078736 seconds
+  Slowest trial  : 0.092206 seconds
+  Repeats        : 80
+  Accesses/repeat: 163840 cache-line touches
+  Avg ns/access  : 6.451 ns
+  Throughput     : 9461.830 MiB/s
+
+  Comparison
+  ----------
+  Random access was slower by 0.038693 seconds on average.
+  This suggests reduced locality and more expensive memory lookups.
+
+------------------------------------------------------------
+Array size      : 100 MB (104857600 bytes)
+Working-set note: Large working set; should rely heavily on main memory (RAM).
+Data layout     : Contiguous byte array in memory
+Repeats chosen  : 12 (used to make timings easier to compare)
+
+  Access pattern : Sequential
+  Description    : Reads memory in order. This is cache-friendly and benefits from spatial locality and prefetching.
+    Trial 1 time  : 0.101152 seconds
+    Trial 2 time  : 0.099254 seconds
+    Trial 3 time  : 0.100921 seconds
+    Trial 4 time  : 0.100770 seconds
+    Trial 5 time  : 0.098805 seconds
+  Average time   : 0.100180 seconds
+  Fastest trial  : 0.098805 seconds
+  Slowest trial  : 0.101152 seconds
+  Repeats        : 12
+  Accesses/repeat: 1638400 cache-line touches
+  Avg ns/access  : 5.095 ns
+  Throughput     : 11978.379 MiB/s
+
+  Access pattern : Random
+  Description    : Reads memory in shuffled order. This is less cache-friendly and reduces locality and prefetch effectiveness.
+    Trial 1 time  : 0.225872 seconds
+    Trial 2 time  : 0.223351 seconds
+    Trial 3 time  : 0.226773 seconds
+    Trial 4 time  : 0.223700 seconds
+    Trial 5 time  : 0.227822 seconds
+  Average time   : 0.225504 seconds
+  Fastest trial  : 0.223351 seconds
+  Slowest trial  : 0.227822 seconds
+  Repeats        : 12
+  Accesses/repeat: 1638400 cache-line touches
+  Avg ns/access  : 11.470 ns
+  Throughput     : 5321.420 MiB/s
+
+  Comparison
+  ----------
+  Random access was slower by 0.125323 seconds on average.
+  This suggests reduced locality and more expensive memory lookups.
+
+------------------------------------------------------------
+Array size      : 1 GB (1073741824 bytes)
+Working-set note: Very large working set; likely dominated by RAM access and system memory behavior.
+Data layout     : Contiguous byte array in memory
+Repeats chosen  : 3 (used to make timings easier to compare)
+
+  Access pattern : Sequential
+  Description    : Reads memory in order. This is cache-friendly and benefits from spatial locality and prefetching.
+    Trial 1 time  : 0.307062 seconds
+    Trial 2 time  : 0.376588 seconds
+    Trial 3 time  : 0.359193 seconds
+    Trial 4 time  : 0.335531 seconds
+    Trial 5 time  : 0.339409 seconds
+  Average time   : 0.343557 seconds
+  Fastest trial  : 0.307062 seconds
+  Slowest trial  : 0.376588 seconds
+  Repeats        : 3
+  Accesses/repeat: 16777216 cache-line touches
+  Avg ns/access  : 6.826 ns
+  Throughput     : 8941.760 MiB/s
+
+  Access pattern : Random
+  Description    : Reads memory in shuffled order. This is less cache-friendly and reduces locality and prefetch effectiveness.
+    Trial 1 time  : 0.693807 seconds
+    Trial 2 time  : 0.722765 seconds
+    Trial 3 time  : 0.690189 seconds
+    Trial 4 time  : 0.696109 seconds
+    Trial 5 time  : 0.622838 seconds
+  Average time   : 0.685142 seconds
+  Fastest trial  : 0.622838 seconds
+  Slowest trial  : 0.722765 seconds
+  Repeats        : 3
+  Accesses/repeat: 16777216 cache-line touches
+  Avg ns/access  : 13.613 ns
+  Throughput     : 4483.745 MiB/s
+
+  Comparison
+  ----------
+  Random access was slower by 0.341585 seconds on average.
+  This suggests reduced locality and more expensive memory lookups.
+
+============================================================
+Benchmark complete.
+Interpretation tip: as size increases, look for larger average times
+and a widening gap between sequential and random access.
+============================================================
